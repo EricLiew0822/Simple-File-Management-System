@@ -146,14 +146,21 @@ function freezeLeavingCard(el) {
 
           <label class="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
             <span class="shrink-0">Sort by</span>
-            <select
-              v-model="sort"
-              class="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-8 pl-3 text-sm text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 sm:w-auto dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:ring-accent-500/30"
-            >
-              <option v-for="option in SORT_OPTIONS" :key="option.value" :value="option.value">
-                {{ option.label }}
-              </option>
-            </select>
+            <!-- The browser's own arrow ignores padding and sits on the border,
+                 so it's hidden (appearance-none) and a drawn chevron is used instead. -->
+            <span class="relative w-full sm:w-auto">
+              <select
+                v-model="sort"
+                class="w-full appearance-none rounded-xl border border-stone-300 bg-white py-2.5 pr-10 pl-3 text-sm text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:ring-accent-500/30"
+              >
+                <option v-for="option in SORT_OPTIONS" :key="option.value" :value="option.value">
+                  {{ option.label }}
+                </option>
+              </select>
+              <svg class="pointer-events-none absolute top-1/2 right-3.5 size-4 -translate-y-1/2 text-stone-400 dark:text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </span>
           </label>
         </div>
       </div>
