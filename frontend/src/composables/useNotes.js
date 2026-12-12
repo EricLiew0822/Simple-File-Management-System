@@ -18,12 +18,13 @@ export function useNotes(api = notesApi) {
   // last. Each load gets a number, and only the newest one may update state.
   let latestLoad = 0
 
-  async function load(query = '') {
+  /** `sort` is e.g. 'title,asc'; left out, the API's default (newest edit first) applies. */
+  async function load(query = '', sort = '') {
     const thisLoad = ++latestLoad
     loading.value = true
     error.value = null
     try {
-      const result = await api.list({ q: query.trim() })
+      const result = await api.list(sort ? { q: query.trim(), sort } : { q: query.trim() })
       if (thisLoad === latestLoad) notes.value = result
     } catch (e) {
       if (thisLoad === latestLoad) error.value = e.message

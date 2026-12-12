@@ -12,11 +12,12 @@ import { CONTENT_MAX, TITLE_MAX } from '../constants.js'
  */
 const props = defineProps({
   open: { type: Boolean, required: true },
-  /** null when creating; the note being edited otherwise (Stage 4) */
+  /** null when creating; the note being edited otherwise */
   note: { type: Object, default: null },
   save: { type: Function, required: true },
 })
-const emit = defineEmits(['close'])
+// 'delete' only in edit mode; the parent asks for confirmation.
+const emit = defineEmits(['close', 'delete'])
 
 const dialog = ref(null)
 const titleInput = ref(null)
@@ -151,7 +152,16 @@ function onDialogClick(event) {
       <p v-if="formError" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ formError }}</p>
 
       <div class="flex items-center justify-end gap-3">
-        <span class="mr-auto hidden text-xs text-stone-400 sm:inline">Ctrl/⌘ + S to save</span>
+        <button
+          v-if="isEdit"
+          type="button"
+          :disabled="saving"
+          class="mr-auto rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+          @click="emit('delete')"
+        >
+          Delete
+        </button>
+        <span v-else class="mr-auto hidden text-xs text-stone-400 sm:inline">Ctrl/⌘ + S to save</span>
         <button
           type="button"
           class="rounded-lg px-4 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-100"

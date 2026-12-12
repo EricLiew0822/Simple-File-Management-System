@@ -44,6 +44,15 @@ describe('useNotes', () => {
     expect(api.list).toHaveBeenCalledWith({ q: 'milk' })
   })
 
+  it('load() passes the sort order when one is given', async () => {
+    const api = fakeApi()
+    const { load } = useNotes(api)
+
+    await load('', 'title,asc')
+
+    expect(api.list).toHaveBeenCalledWith({ q: '', sort: 'title,asc' })
+  })
+
   it('load() stores the error message instead of throwing', async () => {
     const api = fakeApi({ list: vi.fn().mockRejectedValue(new ApiError(0, 'Cannot reach the server.')) })
     const { error, loading, load } = useNotes(api)

@@ -1,34 +1,140 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useNotes } from './composables/useNotes.js'
+import { useConfirm } from './composables/useConfirm.js'
+import { useToasts } from './composables/useToasts.js'
+import { useDeleteNote } from './composables/useDeleteNote.js'
 import NoteCard from './components/NoteCard.vue'
 import NoteEditorModal from './components/NoteEditorModal.vue'
+import ConfirmDialog from './components/ConfirmDialog.vue'
+import ToastStack from './components/ToastStack.vue'
 
-const { notes, loading, error, load, create } = useNotes()
+const { notes, loading, error, load, create, update, remove } = useNotes()
+const { request: confirmRequest, confirm, answer } = useConfirm()
+const toast = useToasts()
+const deleteNote = useDeleteNote({ confirm, remove, toast })
+
+// ---- Search and sort --------------------------------------------------------
+
+const SORT_OPTIONS = [
+  { value: 'updatedAt,desc', label: 'Last updated' },
+  { value: 'createdAt,desc', label: 'Date created' },
+  { value: 'title,asc', label: 'Title A–Z' },
+]
+const DEFAULT_SORT = SORT_OPTIONS[0].value
+
+const query = ref('')
+const sort = ref(DEFAULT_SORT)
+const searching = computed(() => query.value.trim() !== '')
+
+function reload() {
+  return load(query.value, sort.value)
+}
+
+// Wait until typing pauses for 300 ms, so one search runs instead of one per key.
+let searchTimer
+watch(query, () => {
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(reload, 300)
+})
+watch(sort, reload)
+
+onMounted(reload)
+
+// ---- Create / edit ----------------------------------------------------------
 
 const editorOpen = ref(false)
+const editingNote = ref(null) // null = creating a new note
 
-onMounted(() => load())
+function openNew() {
+  editingNote.value = null
+  editorOpen.value = true
+}
+
+function openEdit(note) {
+  editingNote.value = note
+  editorOpen.value = true
+}
+
+/** Passed to the editor; throws on failure so the editor can show the errors. */
+async function saveNote(fields) {
+  const editing = editingNote.value
+  if (editing) await update(editing.id, fields)
+  else await create(fields)
+
+  // useNotes puts a saved note at the top, which is right for the default view.
+  // While searching or sorting differently it may not belong there (or match
+  // at all), so ask the server for the correct list instead.
+  if (searching.value || sort.value !== DEFAULT_SORT) await reload()
+
+  toast.success(editing ? 'Note saved' : 'Note created')
+}
+
+// ---- Delete -----------------------------------------------------------------
+
+async function onDelete(note) {
+  const deleted = await deleteNote(note)
+  // Deleted from inside the editor: close it, the note is gone.
+  if (deleted && editingNote.value?.id === note.id) editorOpen.value = false
+}
 </script>
 
 <template>
   <div class="min-h-screen">
     <header class="border-b border-stone-200/70 bg-linear-to-br from-accent-50 via-paper to-paper">
-      <div class="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-6 sm:px-6">
-        <div>
-          <h1 class="text-2xl font-bold tracking-tight text-stone-900">🗂️ Notes</h1>
-          <!-- Hidden on error: "0 notes" would be wrong, the count is unknown -->
-          <p v-if="!error" class="mt-0.5 text-sm text-stone-500">
-            {{ notes.length }} {{ notes.length === 1 ? 'note' : 'notes' }}
-          </p>
+      <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl font-bold tracking-tight text-stone-900">🗂️ Notes</h1>
+            <!-- Hidden on error: "0 notes" would be wrong, the count is unknown -->
+            <p v-if="!error" class="mt-0.5 text-sm text-stone-500">
+              {{ notes.length }} {{ notes.length === 1 ? 'note' : 'notes' }}{{ searching ? ' found' : '' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-accent-700 hover:shadow-md"
+            @click="openNew"
+          >
+            + New note
+          </button>
         </div>
-        <button
-          type="button"
-          class="rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-accent-700 hover:shadow-md"
-          @click="editorOpen = true"
-        >
-          + New note
-        </button>
+
+        <div class="mt-5 flex flex-col gap-3 sm:flex-row">
+          <div class="relative flex-1">
+            <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-stone-400" aria-hidden="true">
+              🔍
+            </span>
+            <input
+              v-model="query"
+              type="search"
+              aria-label="Search notes"
+              placeholder="Search titles and content…"
+              class="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-10 pl-10 text-sm text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 [&::-webkit-search-cancel-button]:appearance-none"
+            />
+            <button
+              v-if="query"
+              type="button"
+              aria-label="Clear search"
+              class="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg px-2 py-1 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
+              @click="query = ''"
+            >
+              ✕
+            </button>
+          </div>
+
+          <label class="flex items-center gap-2 text-sm text-stone-500">
+            <span class="shrink-0">Sort by</span>
+            <select
+              v-model="sort"
+              class="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-8 pl-3 text-sm text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 sm:w-auto"
+            >
+              <option v-for="option in SORT_OPTIONS" :key="option.value" :value="option.value">
+                {{ option.label }}
+              </option>
+            </select>
+          </label>
+        </div>
       </div>
     </header>
 
@@ -40,7 +146,7 @@ onMounted(() => load())
         class="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
       >
         <span>{{ error }}</span>
-        <button type="button" class="font-medium underline underline-offset-2" @click="load()">Try again</button>
+        <button type="button" class="font-medium underline underline-offset-2" @click="reload()">Try again</button>
       </div>
 
       <!-- First load: placeholder cards -->
@@ -53,6 +159,20 @@ onMounted(() => load())
         <div v-for="n in 4" :key="n" class="h-40 animate-pulse rounded-2xl bg-stone-200/60"></div>
       </div>
 
+      <!-- Searched, nothing matched -->
+      <div v-else-if="!error && notes.length === 0 && searching" class="py-20 text-center">
+        <p class="text-5xl">🔍</p>
+        <h2 class="mt-4 text-lg font-semibold break-words text-stone-800">No notes match “{{ query.trim() }}”</h2>
+        <p class="mt-1 text-sm text-stone-500">Try a different word, or clear the search.</p>
+        <button
+          type="button"
+          class="mt-6 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+          @click="query = ''"
+        >
+          Clear search
+        </button>
+      </div>
+
       <!-- Loaded, but nothing there -->
       <div v-else-if="!error && notes.length === 0" class="py-20 text-center">
         <p class="text-5xl">📝</p>
@@ -61,20 +181,33 @@ onMounted(() => load())
         <button
           type="button"
           class="mt-6 rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-accent-700"
-          @click="editorOpen = true"
+          @click="openNew"
         >
           Create your first note
         </button>
       </div>
 
-      <!-- The notes -->
-      <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <!-- The notes (faded while a new search or sort is loading) -->
+      <ul
+        v-else
+        class="grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        :class="{ 'opacity-60': loading }"
+        :aria-busy="loading"
+      >
         <li v-for="note in notes" :key="note.id">
-          <NoteCard :note="note" />
+          <NoteCard :note="note" @open="openEdit(note)" @delete="onDelete(note)" />
         </li>
       </ul>
     </main>
 
-    <NoteEditorModal :open="editorOpen" :save="create" @close="editorOpen = false" />
+    <NoteEditorModal
+      :open="editorOpen"
+      :note="editingNote"
+      :save="saveNote"
+      @close="editorOpen = false"
+      @delete="onDelete(editingNote)"
+    />
+    <ConfirmDialog :request="confirmRequest" @answer="answer" />
+    <ToastStack :toasts="toast.toasts.value" @dismiss="toast.dismiss" />
   </div>
 </template>
