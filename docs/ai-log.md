@@ -145,3 +145,26 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 
 **Why:**
 - *TODO (Eric)*
+
+---
+
+## 7. Stage 5: UI polish, motion and dark mode (2026-12-12)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Prompt:**
+> Start Stage 5 → (proposal reviewed) → Yes, build it
+
+**AI output (excerpt):**
+- Proposed first: motion per spec, dark mode via Tailwind `dark:` (as the spec says), drawn SVG icons instead of emoji for controls, no new packages.
+- Dialogs fade/scale in with plain CSS (`@starting-style` + `transition-behavior: allow-discrete`) instead of Vue `<Transition>`, which fights the native `<dialog>`'s top layer.
+- Cards use `<TransitionGroup>`. Problem it anticipated: in a CSS grid, a leaving card normally keeps its slot until it has faded, so the others jump afterwards; making it `position: absolute` fixes that but shrinks it to its text. Fix: an `@before-leave` hook pins the card's size and place before taking it out of the grid, so the rest glide into the gap at once.
+- The confirm dialog keeps showing its last text while fading out (otherwise it would go blank mid-fade).
+- `<meta name="color-scheme" content="light dark">` so native controls (select, scrollbars) also go dark; `prefers-reduced-motion` turns all motion off.
+- Checked in the browser: desktop (4 columns) light and dark, tablet (2) dark, phone (1) light; recorded the classes Vue applied during create/delete (`card-enter-*`, `card-leave-*`, `card-move`, pinned `position: absolute`). Reduced motion could only be checked in the built CSS, not emulated.
+
+**What I changed / verified:**
+- *TODO (Eric): your notes.*
+
+**Why:**
+- *TODO (Eric)*
