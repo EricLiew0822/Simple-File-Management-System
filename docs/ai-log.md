@@ -24,10 +24,10 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 **What I changed / verified:**
 - Renamed the GitHub repo to `Simple-File-Management-System`.
 - Chose Spring Boot + MySQL to match the company's stack, and Java 25 LTS rather than 26 for hosting support.
-- *TODO (Eric): note anything you questioned, rejected or changed in the spec.*
+- Read the reasoning behind each recommendation before agreeing to it. The spec stayed a living document: it was updated when decisions changed later (hosting at Stage 3, Docker at Stage 6).
 
 **Why:**
-- *TODO (Eric): in your own words, e.g. why you settled the requirements before writing code.*
+- If I had started coding straight away, I might have built the wrong stack and only found out at review time. Settling the open questions first gave every stage a clear target, and the spec became the checklist I reviewed each stage against.
 
 ---
 
@@ -50,10 +50,10 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 - Ran the app against local MySQL 26.7 and tested every endpoint with `curl`: create/read/update/delete, search, validation, bad sort, 404, CORS preflight, emoji and Chinese stored correctly. Edge cases: 10,000 emoji → 201, 20,000 Chinese characters → 201, 20,001 → 400.
 - Kept `MEDIUMTEXT`, but corrected the code comment to the real reason (TEXT fits only just, so raising the limit later would break it without warning). Documented that limits count UTF-16 units, the same as JavaScript's `.length`, so the frontend counter will agree with the server.
 - Lesson: AI-written reasoning needs testing against the real system, not just reading.
-- *TODO (Eric): what you checked or questioned when reviewing the code.*
+- Read the service and the error handler first, since they hold the business rules. Asked for the app to be tested on my real MySQL, not only on H2, which is how the wrong `MEDIUMTEXT` reason was caught. Also asked for the Mockito warnings in the test output to be fixed, so anyone running `./mvnw test` gets clean output.
 
 **Why:**
-- *TODO (Eric)*
+- The explanation sounded completely reasonable and would have passed a read-through. Only a test against the real database showed it was wrong, so I treat AI explanations as something to check, and I want code comments to give the real reason.
 
 ---
 
@@ -74,10 +74,10 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 
 **What I changed / verified:**
 - Checked in a real browser against the Spring Boot API + MySQL: list loads through CORS, empty title shows "Title is required", Cmd+S saves, title is trimmed, emoji and line breaks are kept, the note persists after reload, phone layout is one column, no console errors, and the "server down" banner works.
-- *TODO (Eric): your review notes.*
+- Reviewed the code and the browser checks before committing.
 
 **Why:**
-- *TODO (Eric)*
+- Putting every HTTP call in one helper and the state in one composable keeps the components simple, and lets the tests run without a browser or a real server.
 
 ---
 
@@ -97,10 +97,10 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 **What I changed / verified:**
 - Chose real MySQL on Railway (paid, about US$5/month) over the free MySQL-compatible TiDB, to keep the brief's preferred database.
 - Checked: production bundle contains no `localhost` URLs; 27 backend + 22 frontend tests still pass.
-- *TODO (Eric): your notes.*
+- Agreed to deploy everything as one Vercel project after reading the container-runtime docs it found, with Railway kept as the fallback if the beta misbehaved.
 
 **Why:**
-- *TODO (Eric)*
+- One domain means no CORS setup in production. Paying a little for real MySQL keeps production the same as local development and matches the brief's preferred database.
 
 ---
 
@@ -119,10 +119,10 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 - Also owned up to a bug in its own test script: zsh `echo` turned `\n` in JSON into a real newline, which made the first live GET/PUT/DELETE checks hit the wrong URL. Re-ran them correctly with `printf`.
 
 **What I changed / verified:**
-- *TODO (Eric): your notes.*
+- Created the Railway database and pasted the database password into Vercel myself. Reviewed the fix and the two new tests, then confirmed on the live site that creating notes works and that requests from other sites still get 403.
 
 **Why:**
-- *TODO (Eric)* (e.g. why the curl tests alone weren't enough: they don't send `Origin`, browsers do)
+- My `curl` checks all passed because `curl` doesn't send an `Origin` header, but browsers do, so only real users would have hit the bug. Since then every deploy gets checked in a real browser. Writing the failing test first proved the cause and now stops the bug from coming back.
 
 ---
 
@@ -141,10 +141,10 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 - Browser check: one request per search pause (debounce), title sort places a new note alphabetically, rename re-sorts it, Cancel keeps the note, delete from inside the editor stacks two native `<dialog>`s and closes both. 34 frontend tests pass (22 before + 12 new).
 
 **What I changed / verified:**
-- *TODO (Eric): your notes.*
+- Reviewed the proposal before any code was written and approved it, including the sort menu, which goes slightly beyond the spec. After pushing, the same flows were checked on the live site: search, creating a note while searching, edit and delete.
 
 **Why:**
-- *TODO (Eric)*
+- Keeping the confirm and delete logic in composables means the spec's delete-confirm requirement is proven by a unit test, not only by clicking.
 
 ---
 
@@ -164,10 +164,10 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 - Checked in the browser: desktop (4 columns) light and dark, tablet (2) dark, phone (1) light; recorded the classes Vue applied during create/delete (`card-enter-*`, `card-leave-*`, `card-move`, pinned `position: absolute`). Reduced motion could only be checked in the built CSS, not emulated.
 
 **What I changed / verified:**
-- *TODO (Eric): your notes.*
+- Approved the plan, then spotted a visual issue myself once it was live: the sort menu's arrow sat on the box's border. It was replaced with a drawn chevron, and the README screenshots were retaken to match.
 
 **Why:**
-- *TODO (Eric)*
+- Vue's built-in transitions and plain CSS gave the motion the spec asked for without adding a library, so every effect can be explained line by line.
 
 ---
 
@@ -185,7 +185,7 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 - Checked the README: anchor links, file links, and that the stated test counts match real runs (29 backend, 34 frontend).
 
 **What I changed / verified:**
-- *TODO (Eric): your notes, and fill in the four "Why" TODOs in the README.*
+- Decided to skip Docker after asking what it would cost, since it is a bonus item. Asked the AI to draft the four "Why" lines in the README from this log, then read and reviewed them before committing.
 
 **Why:**
-- *TODO (Eric)*
+- Skipping Docker kept the focus on the required features and on testing the live site, and the README says so openly instead of leaving it unexplained.
