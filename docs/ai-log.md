@@ -101,3 +101,25 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 
 **Why:**
 - *TODO (Eric)*
+
+---
+
+## 5. Stage 3: first live deploy and a production-only bug (2026-12-12)
+
+**Tool:** Claude Code (Claude Opus 5.5), driving the Vercel and Railway dashboards in a browser pane
+
+**Prompts (selection):**
+> Not yet, help me · Saved, redeploy
+
+**AI output (excerpt):**
+- Found the deployed URL in the Vercel dashboard, then read the **runtime logs** instead of guessing. First failure: `Connection refused` → the project had **no environment variables**, so Spring fell back to `localhost:3306`.
+- Created the Railway MySQL database, asked before turning on **public access** (a security change), and checked the 2 pending Railway changes before applying them. Filled in `DB_URL`, `DB_USERNAME`, `PORT` as readable Config variables and left `DB_PASSWORD` for me to paste as a Secret (it never handled the password). Noticed my first `DB_PASSWORD` hadn't saved and didn't redeploy until it was there.
+- Live API then worked from `curl` (full CRUD, validation, 404s), **but creating a note in the browser failed with 403**. Reproduced it with `curl -H "Origin: …"` → Spring's `Invalid CORS request`. Cause: behind Vercel's proxy Spring sees an internal http address, so the browser's *same-site* request looked cross-site.
+- Wrote a failing integration test first (POST with `Origin` + `X-Forwarded-Host/Proto` → 403), then fixed it with one setting, `server.forward-headers-strategy=framework`, plus a test that a foreign origin is still rejected. 29/29 tests pass.
+- Also owned up to a bug in its own test script: zsh `echo` turned `\n` in JSON into a real newline, which made the first live GET/PUT/DELETE checks hit the wrong URL. Re-ran them correctly with `printf`.
+
+**What I changed / verified:**
+- *TODO (Eric): your notes.*
+
+**Why:**
+- *TODO (Eric)* (e.g. why the curl tests alone weren't enough: they don't send `Origin`, browsers do)
