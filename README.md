@@ -195,7 +195,7 @@ I built this with **Claude Code** (Claude Opus 5.5) as a pair programmer. The wa
 - **Prompt:** *"Understand the context and plan for the proposed solution. Grill me for requirements."* (with screenshots of the task brief)
 - **AI output:** it pointed out that the brief **contradicts itself**: Express + SQLite in one section, Spring Boot + MySQL ("our tech stack") in another. It then asked three rounds of questions covering stack, scope, UI, API rules, deployment and testing. It also checked my machine instead of asking me (Java versions, MySQL, missing tools), and noticed my GitHub repo name ended in a stray hyphen.
 - **What I changed:** chose Spring Boot + MySQL to match the team's stack, picked Java 25 LTS over 26 for hosting support, and renamed the repo.
-- **Why:** *TODO (Eric): in your own words.*
+- **Why:** if I had started coding straight away, I might have built the wrong stack and only found out at review time. Settling the open questions first gave every stage a clear target, and the spec became the checklist I reviewed each stage against.
 
 ### Example 2: The AI's reasoning was wrong, and testing caught it
 
@@ -203,16 +203,16 @@ I built this with **Claude Code** (Claude Opus 5.5) as a pair programmer. The wa
 - **AI output:** it stored note content as `MEDIUMTEXT`, explaining that 20,000 emoji at 4 bytes each would overflow MySQL's 65,535-byte `TEXT`.
 - **What testing showed:** that reason was **wrong**. Java's `@Size` counts UTF-16 units, where an emoji counts as **2**, so 20,000 emoji are rejected anyway. Tested on real MySQL: 10,000 emoji → stored, 20,000 Chinese characters (60,000 bytes) → stored, 20,001 → rejected. `TEXT` would *just* fit.
 - **What I changed:** kept `MEDIUMTEXT`, because `TEXT` fits only by a small margin and raising the limit later would break silently. Corrected the code comment to the real reason. Also noted that the limit counts the same way as JavaScript's `.length`, so the frontend counter agrees with the server.
-- **Why:** *TODO (Eric): in your own words.*
+- **Why:** the AI's explanation sounded completely reasonable, and I would have accepted it if I had only read the code. It was a test against the real database that showed it was wrong. Now I treat AI explanations as a hypothesis to check, not a fact, and I want the code comment to give the real reason, because that is what the next developer will rely on.
 
 ### Example 3: A bug that only appeared in production
 
 - **Prompts:** *"Not yet, help me"* → *"Saved, redeploy"* (setting up the live database and redeploying)
 - **AI output:** after the first deploy, the API worked from `curl` but **creating a note in the browser failed with 403**. Instead of guessing, it reproduced the failure with `curl -H "Origin: …"`, which got Spring's `Invalid CORS request`. The cause: behind Vercel's proxy, Spring saw an internal `http` address, so the browser's request from the app's own site looked cross-site. It wrote a **failing test first** that reproduced the 403, then fixed it with one setting, `server.forward-headers-strategy=framework`. A second test checks that requests from other sites are still blocked.
 - **What I changed:** reviewed the fix and the tests, pushed, and confirmed on the live site that creating notes works while foreign origins still get 403.
-- **Why:** *TODO (Eric): e.g. why the `curl` tests alone weren't enough (browsers send `Origin`, `curl` doesn't).*
+- **Why:** my `curl` checks all passed because `curl` doesn't send an `Origin` header, but browsers do, so only real users would have hit the bug. Since then I check every deploy in a real browser, not just with `curl`. Writing the failing test first proved we had found the real cause, and it now stops the bug from coming back.
 
-**Overall:** *TODO (Eric): two or three sentences on what you'd do the same or differently when working with AI next time.*
+**Overall:** what worked was agreeing the spec first, building in small stages that I reviewed before each commit, and checking everything against the real system rather than trusting how confident the AI sounded. Next time I would test in a browser against a deployed copy earlier, since the one bug that reached production only showed up there, and I would ask the AI to say which of its claims it had actually tested.
 
 ## Decisions, limits and future ideas
 
