@@ -68,6 +68,8 @@
 	</dependencies>
 
 	<build>
+		<!-- Fixed jar name (target/notes-api.jar) so the Dockerfile doesn't depend on the version -->
+		<finalName>notes-api</finalName>
 		<plugins>
 			<plugin>
 				<groupId>org.springframework.boot</groupId>
