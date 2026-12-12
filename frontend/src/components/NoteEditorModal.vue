@@ -99,20 +99,20 @@ function onDialogClick(event) {
   <dialog
     ref="dialog"
     aria-labelledby="note-editor-title"
-    class="m-auto w-[min(100%-2rem,40rem)] rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-stone-900/40 backdrop:backdrop-blur-sm"
+    class="m-auto w-[min(100%-2rem,40rem)] rounded-2xl bg-white p-0 shadow-2xl backdrop:bg-stone-900/40 backdrop:backdrop-blur-sm dark:bg-stone-900 dark:ring-1 dark:ring-white/10 dark:backdrop:bg-black/60"
     @cancel.prevent="requestClose"
     @click="onDialogClick"
     @keydown="onKeydown"
   >
     <form class="flex flex-col gap-5 p-6" novalidate @submit.prevent="submit">
-      <h2 id="note-editor-title" class="text-lg font-semibold text-stone-900">
+      <h2 id="note-editor-title" class="text-lg font-semibold text-stone-900 dark:text-stone-100">
         {{ isEdit ? 'Edit note' : 'New note' }}
       </h2>
 
       <div>
         <div class="flex items-baseline justify-between">
-          <label for="note-title" class="text-sm font-medium text-stone-700">Title</label>
-          <span class="text-xs tabular-nums" :class="titleTooLong ? 'text-red-600' : 'text-stone-400'">
+          <label for="note-title" class="text-sm font-medium text-stone-700 dark:text-stone-300">Title</label>
+          <span class="text-xs tabular-nums" :class="titleTooLong ? 'text-red-600 dark:text-red-400' : 'text-stone-400 dark:text-stone-500'">
             {{ title.trim().length }}/{{ TITLE_MAX }}
           </span>
         </div>
@@ -125,15 +125,15 @@ function onDialogClick(event) {
           placeholder="e.g. Shopping list"
           :aria-invalid="Boolean(errors.title)"
           aria-describedby="note-title-error"
-          class="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 aria-invalid:border-red-400"
+          class="mt-1.5 w-full rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 aria-invalid:border-red-400 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:ring-accent-500/30"
         />
-        <p v-if="errors.title" id="note-title-error" class="mt-1.5 text-sm text-red-600">{{ errors.title }}</p>
+        <p v-if="errors.title" id="note-title-error" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ errors.title }}</p>
       </div>
 
       <div>
         <div class="flex items-baseline justify-between">
-          <label for="note-content" class="text-sm font-medium text-stone-700">Content</label>
-          <span class="text-xs tabular-nums" :class="contentTooLong ? 'text-red-600' : 'text-stone-400'">
+          <label for="note-content" class="text-sm font-medium text-stone-700 dark:text-stone-300">Content</label>
+          <span class="text-xs tabular-nums" :class="contentTooLong ? 'text-red-600 dark:text-red-400' : 'text-stone-400 dark:text-stone-500'">
             {{ content.length.toLocaleString() }}/{{ CONTENT_MAX.toLocaleString() }}
           </span>
         </div>
@@ -144,27 +144,27 @@ function onDialogClick(event) {
           placeholder="Write anything…"
           :aria-invalid="Boolean(errors.content)"
           aria-describedby="note-content-error"
-          class="mt-1.5 w-full resize-y rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 aria-invalid:border-red-400"
+          class="mt-1.5 w-full resize-y rounded-lg border border-stone-300 px-3 py-2 text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 aria-invalid:border-red-400 dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:focus:ring-accent-500/30"
         ></textarea>
-        <p v-if="errors.content" id="note-content-error" class="mt-1.5 text-sm text-red-600">{{ errors.content }}</p>
+        <p v-if="errors.content" id="note-content-error" class="mt-1.5 text-sm text-red-600 dark:text-red-400">{{ errors.content }}</p>
       </div>
 
-      <p v-if="formError" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{{ formError }}</p>
+      <p v-if="formError" role="alert" class="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700 dark:bg-red-950/50 dark:text-red-300">{{ formError }}</p>
 
       <div class="flex items-center justify-end gap-3">
         <button
           v-if="isEdit"
           type="button"
           :disabled="saving"
-          class="mr-auto rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60"
+          class="mr-auto rounded-lg px-3 py-2 text-sm font-medium text-red-600 transition hover:bg-red-50 disabled:opacity-60 dark:text-red-400 dark:hover:bg-red-950/50"
           @click="emit('delete')"
         >
           Delete
         </button>
-        <span v-else class="mr-auto hidden text-xs text-stone-400 sm:inline">Ctrl/⌘ + S to save</span>
+        <span v-else class="mr-auto hidden text-xs text-stone-400 sm:inline dark:text-stone-500">Ctrl/⌘ + S to save</span>
         <button
           type="button"
-          class="rounded-lg px-4 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-100"
+          class="rounded-lg px-4 py-2 text-sm font-medium text-stone-600 transition hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-stone-800"
           @click="requestClose"
         >
           Cancel

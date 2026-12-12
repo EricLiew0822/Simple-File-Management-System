@@ -77,17 +77,35 @@ async function onDelete(note) {
   // Deleted from inside the editor: close it, the note is gone.
   if (deleted && editingNote.value?.id === note.id) editorOpen.value = false
 }
+
+// ---- Animation ----------------------------------------------------------------
+
+/**
+ * A leaving card is taken out of the grid (position: absolute) so the others
+ * can glide into the gap straight away. Pin its size and place first,
+ * otherwise it would shrink to its text while fading out.
+ */
+function freezeLeavingCard(el) {
+  const { offsetTop, offsetLeft, offsetWidth, offsetHeight } = el
+  Object.assign(el.style, {
+    position: 'absolute',
+    top: `${offsetTop}px`,
+    left: `${offsetLeft}px`,
+    width: `${offsetWidth}px`,
+    height: `${offsetHeight}px`,
+  })
+}
 </script>
 
 <template>
   <div class="min-h-screen">
-    <header class="border-b border-stone-200/70 bg-linear-to-br from-accent-50 via-paper to-paper">
+    <header class="border-b border-stone-200/70 bg-linear-to-br from-accent-100/80 via-accent-50/40 to-paper dark:border-stone-800 dark:from-accent-950/70 dark:via-stone-950 dark:to-stone-950">
       <div class="mx-auto max-w-6xl px-4 py-6 sm:px-6">
         <div class="flex items-center justify-between gap-4">
           <div>
-            <h1 class="text-2xl font-bold tracking-tight text-stone-900">🗂️ Notes</h1>
+            <h1 class="text-2xl font-bold tracking-tight text-stone-900 dark:text-stone-100">🗂️ Notes</h1>
             <!-- Hidden on error: "0 notes" would be wrong, the count is unknown -->
-            <p v-if="!error" class="mt-0.5 text-sm text-stone-500">
+            <p v-if="!error" class="mt-0.5 text-sm text-stone-500 dark:text-stone-400">
               {{ notes.length }} {{ notes.length === 1 ? 'note' : 'notes' }}{{ searching ? ' found' : '' }}
             </p>
           </div>
@@ -102,32 +120,35 @@ async function onDelete(note) {
 
         <div class="mt-5 flex flex-col gap-3 sm:flex-row">
           <div class="relative flex-1">
-            <span class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-stone-400" aria-hidden="true">
-              🔍
-            </span>
+            <svg class="pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2 text-stone-400 dark:text-stone-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+              <circle cx="11" cy="11" r="7" />
+              <path d="m20 20-3.5-3.5" />
+            </svg>
             <input
               v-model="query"
               type="search"
               aria-label="Search notes"
               placeholder="Search titles and content…"
-              class="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-10 pl-10 text-sm text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 [&::-webkit-search-cancel-button]:appearance-none"
+              class="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-10 pl-10 text-sm text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:ring-accent-500/30 [&::-webkit-search-cancel-button]:appearance-none"
             />
             <button
               v-if="query"
               type="button"
               aria-label="Clear search"
-              class="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg px-2 py-1 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700"
+              class="absolute top-1/2 right-2 -translate-y-1/2 rounded-lg p-1.5 text-stone-400 transition hover:bg-stone-100 hover:text-stone-700 dark:text-stone-500 dark:hover:bg-stone-800 dark:hover:text-stone-200"
               @click="query = ''"
             >
-              ✕
+              <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6 6 18" />
+              </svg>
             </button>
           </div>
 
-          <label class="flex items-center gap-2 text-sm text-stone-500">
+          <label class="flex items-center gap-2 text-sm text-stone-500 dark:text-stone-400">
             <span class="shrink-0">Sort by</span>
             <select
               v-model="sort"
-              class="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-8 pl-3 text-sm text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 sm:w-auto"
+              class="w-full rounded-xl border border-stone-300 bg-white py-2.5 pr-8 pl-3 text-sm text-stone-900 outline-none transition focus:border-accent-500 focus:ring-3 focus:ring-accent-100 sm:w-auto dark:border-stone-700 dark:bg-stone-900 dark:text-stone-100 dark:focus:ring-accent-500/30"
             >
               <option v-for="option in SORT_OPTIONS" :key="option.value" :value="option.value">
                 {{ option.label }}
@@ -143,7 +164,7 @@ async function onDelete(note) {
       <div
         v-if="error"
         role="alert"
-        class="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        class="mb-6 flex items-center justify-between gap-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
       >
         <span>{{ error }}</span>
         <button type="button" class="font-medium underline underline-offset-2" @click="reload()">Try again</button>
@@ -156,17 +177,17 @@ async function onDelete(note) {
         aria-busy="true"
         aria-label="Loading notes"
       >
-        <div v-for="n in 4" :key="n" class="h-40 animate-pulse rounded-2xl bg-stone-200/60"></div>
+        <div v-for="n in 4" :key="n" class="h-40 animate-pulse rounded-2xl bg-stone-200/60 dark:bg-stone-800/60"></div>
       </div>
 
       <!-- Searched, nothing matched -->
       <div v-else-if="!error && notes.length === 0 && searching" class="py-20 text-center">
         <p class="text-5xl">🔍</p>
-        <h2 class="mt-4 text-lg font-semibold break-words text-stone-800">No notes match “{{ query.trim() }}”</h2>
-        <p class="mt-1 text-sm text-stone-500">Try a different word, or clear the search.</p>
+        <h2 class="mt-4 text-lg font-semibold break-words text-stone-800 dark:text-stone-200">No notes match “{{ query.trim() }}”</h2>
+        <p class="mt-1 text-sm text-stone-500 dark:text-stone-400">Try a different word, or clear the search.</p>
         <button
           type="button"
-          class="mt-6 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50"
+          class="mt-6 rounded-xl border border-stone-300 bg-white px-4 py-2.5 text-sm font-medium text-stone-700 transition hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200 dark:hover:bg-stone-800"
           @click="query = ''"
         >
           Clear search
@@ -176,8 +197,8 @@ async function onDelete(note) {
       <!-- Loaded, but nothing there -->
       <div v-else-if="!error && notes.length === 0" class="py-20 text-center">
         <p class="text-5xl">📝</p>
-        <h2 class="mt-4 text-lg font-semibold text-stone-800">No notes yet</h2>
-        <p class="mt-1 text-sm text-stone-500">Your notes will show up here.</p>
+        <h2 class="mt-4 text-lg font-semibold text-stone-800 dark:text-stone-200">No notes yet</h2>
+        <p class="mt-1 text-sm text-stone-500 dark:text-stone-400">Your notes will show up here.</p>
         <button
           type="button"
           class="mt-6 rounded-xl bg-accent-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-accent-700"
@@ -188,16 +209,20 @@ async function onDelete(note) {
       </div>
 
       <!-- The notes (faded while a new search or sort is loading) -->
-      <ul
+      <TransitionGroup
         v-else
-        class="grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
+        tag="ul"
+        name="card"
+        appear
+        class="relative grid gap-4 transition-opacity sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
         :class="{ 'opacity-60': loading }"
         :aria-busy="loading"
+        @before-leave="freezeLeavingCard"
       >
         <li v-for="note in notes" :key="note.id">
           <NoteCard :note="note" @open="openEdit(note)" @delete="onDelete(note)" />
         </li>
-      </ul>
+      </TransitionGroup>
     </main>
 
     <NoteEditorModal
