@@ -54,3 +54,27 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 
 **Why:**
 - *TODO (Eric)*
+
+---
+
+## 3. Stage 2: Vue frontend, list + create (2026-12-12)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Prompt:**
+> Start Stage 2
+
+**AI output (excerpt):**
+- Set up Vue 3 + Vite 8 + Tailwind 4 + Vitest by hand instead of with the template generator, so there was no demo code to delete.
+- `api/notes.js`: one `request()` helper, so every failure (network down, 400, 404, 500, a non-JSON body) becomes one `ApiError` with `status`, `message`, `fieldErrors`.
+- `useNotes()` composable: takes the API as a parameter, so tests can pass a fake. Guards against a slow old search response overwriting a newer one, using a request counter.
+- Create form built on the native `<dialog>` element (focus trap, Esc and backdrop for free) with the same validation rules and messages as the backend, plus Ctrl/⌘+S.
+- 22 Vitest tests (API client, composable incl. the race condition, `timeAgo`).
+- **Found a UX bug while checking in the browser:** with the backend stopped, the header said "0 notes" next to the error banner. Fixed by hiding the count on error.
+
+**What I changed / verified:**
+- Checked in a real browser against the Spring Boot API + MySQL: list loads through CORS, empty title shows "Title is required", Cmd+S saves, title is trimmed, emoji and line breaks are kept, the note persists after reload, phone layout is one column, no console errors, and the "server down" banner works.
+- *TODO (Eric): your review notes.*
+
+**Why:**
+- *TODO (Eric)*
