@@ -168,3 +168,24 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 
 **Why:**
 - *TODO (Eric)*
+
+---
+
+## 8. Stage 6 skipped, Stage 7: README (2026-12-12)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Prompts:**
+> hold on, leave docker alone. will it affect the performance? → Skip Docker, start Stage 7
+
+**AI output (excerpt):**
+- Answered the Docker question first: no effect on the live site (Vercel ignores the extra files); on the Mac, Docker Desktop costs ~2 GB of memory only while it runs. Docker was then skipped and the spec updated to say so.
+- Wrote the README from the agreed outline (SPEC §13), choosing entries 1, 2 and 5 of this log as the three Development Process examples, and left the "Why" lines for me to write.
+- Took light and dark screenshots of the live site with headless Chrome. The first dark shot came out without cards (captured mid fade-in); it re-took it with more render time rather than treating it as an app bug, having seen dark mode work in the browser earlier.
+- Checked the README: anchor links, file links, and that the stated test counts match real runs (29 backend, 34 frontend).
+
+**What I changed / verified:**
+- *TODO (Eric): your notes, and fill in the four "Why" TODOs in the README.*
+
+**Why:**
+- *TODO (Eric)*

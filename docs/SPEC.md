@@ -2,7 +2,7 @@
 
 Pre-task for an **AI internship** interview. A notes app that shows full CRUD with a Vue 3 frontend and a Spring Boot REST API, deployed live, with a README that documents how AI was used.
 
-Status: **agreed in requirements review, 2026-12-12. Awaiting final confirmation before build.**
+Status: **agreed in requirements review, 2026-12-12; built in stages 1–5 and 7 (Docker, stage 6, skipped). Updated as decisions changed.**
 
 ---
 
@@ -38,7 +38,7 @@ Status: **agreed in requirements review, 2026-12-12. Awaiting final confirmation
 | Persistence | Spring Data JPA | Standard Spring approach |
 | Database | MySQL (local dev and production); H2 only in tests | MySQL is the brief's preferred DB |
 | Build | Maven wrapper (`./mvnw`), npm | No global Maven needed |
-| Containers | Docker + docker-compose | Bonus item |
+| Containers | ~~Docker + docker-compose~~ **skipped** (Stage 6, 2026-12-12) | Bonus item, left out by choice to keep the scope focused and avoid running Docker Desktop locally. `backend/Dockerfile` remains (Vercel builds it). |
 
 Note for README: the brief contradicts itself (Requirements prefer Express/SQLite; Tech Stack prefers Spring Boot/MySQL). We chose Spring Boot + MySQL to match their stack.
 
@@ -46,12 +46,12 @@ Note for README: the brief contradicts itself (Requirements prefer Express/SQLit
 
 ```
 /
-├── backend/            Spring Boot app (Dockerfile inside)
-├── frontend/           Vue app (Dockerfile + nginx.conf inside)
+├── backend/            Spring Boot app (Dockerfile inside, used by Vercel)
+├── frontend/           Vue app
 ├── docs/
 │   ├── SPEC.md         this file
 │   └── ai-log.md       running log of AI use; README picks 2–3 entries
-├── docker-compose.yml  mysql + backend + frontend
+├── vercel.json         deploys frontend + backend as one Vercel project
 └── README.md
 ```
 
@@ -125,7 +125,7 @@ About 5 notes, inserted at startup **only if the table is empty**:
 |---|---|---|
 | Frontend + backend | **One Vercel project** | `vercel.json` "services": the Vite build serves the site; Spring Boot runs from `backend/Dockerfile` on Vercel's container runtime (beta since June 2026). `/api/*` is routed to the backend on the **same domain**, so no CORS is needed in production and the production build calls relative `/api/...` (`frontend/.env.production`). Env: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PORT=8080` |
 | MySQL | **Railway** (MySQL only) | Real MySQL, reached from Vercel through Railway's public TCP proxy, `sslMode=REQUIRED`. Trial credits, then about US$5/month (accepted) |
-| Local | `docker compose up` | MySQL + backend + nginx-served frontend |
+| Local | `./mvnw spring-boot:run` + `npm run dev` | Local MySQL. *(Docker Compose was planned here and skipped at Stage 6.)* |
 
 **Live:** https://simple-file-management-system-omega.vercel.app (Vercel redeploys on every push to `main`).
 The app runs behind Vercel's proxy, so the backend sets `server.forward-headers-strategy=framework`: without it Spring sees an internal http address, treats the browser's same-site writes as cross-site, and CORS answers 403.
@@ -142,7 +142,7 @@ You create the Railway and Vercel accounts, approve sign-ins and paste the datab
 3. **First deploy** (Vercel for app + API, Railway for MySQL); check the live site end to end
 4. Edit, delete with confirm, search, sort, empty, loading and error states
 5. UI polish: style, motion, mobile layout, dark mode
-6. Docker Compose
+6. ~~Docker Compose~~ *(skipped by choice)*
 7. README, choosing AI log examples, screenshots, final manual test
 8. *(Optional)* Suggest-title AI feature
 
@@ -159,7 +159,7 @@ You create the Railway and Vercel accounts, approve sign-ins and paste the datab
 3. Features
 4. Tech stack & why (incl. the brief's Express-vs-Spring conflict)
 5. Architecture diagram
-6. Run locally: `docker compose up`, or step by step
+6. Run locally: step by step *(Docker skipped)*
 7. API reference
 8. Testing
 9. Deployment
