@@ -143,6 +143,35 @@ class NoteApiIntegrationTest {
                         org.hamcrest.Matchers.startsWith("Cannot sort by 'content'")));
     }
 
+    /**
+     * Production bug (Vercel): the browser sends Origin on POST, but the app sits
+     * behind a proxy and sees an internal http host, so Spring treated the
+     * same-site request as cross-site and answered 403 "Invalid CORS request".
+     * Honouring X-Forwarded-Host/Proto lets Spring see its public address.
+     */
+    @Test
+    void sameOriginPostBehindProxy_isAllowed() throws Exception {
+        mvc.perform(post("/api/notes")
+                        .header("Origin", "https://notes.example.com")
+                        .header("X-Forwarded-Host", "notes.example.com")
+                        .header("X-Forwarded-Proto", "https")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"From the deployed site\"}"))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void crossOriginPostFromUnknownSite_isStillRejected() throws Exception {
+        mvc.perform(post("/api/notes")
+                        .header("Origin", "https://evil.example")
+                        .header("X-Forwarded-Host", "notes.example.com")
+                        .header("X-Forwarded-Proto", "https")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"title\": \"Should not be created\"}"))
+                .andExpect(status().isForbidden());
+        assertThat(repository.count()).isZero();
+    }
+
     @Test
     void unknownUrl_returns404InErrorFormat() throws Exception {
         mvc.perform(get("/api/nope"))
