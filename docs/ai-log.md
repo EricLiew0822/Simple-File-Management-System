@@ -123,3 +123,25 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 
 **Why:**
 - *TODO (Eric)* (e.g. why the curl tests alone weren't enough: they don't send `Origin`, browsers do)
+
+---
+
+## 6. Stage 4: edit, delete with confirm, search, sort (2026-12-12)
+
+**Tool:** Claude Code (Claude Opus 5.5)
+
+**Prompt:**
+> Start Stage 4 → (proposal reviewed) → Yes, build it
+
+**AI output (excerpt):**
+- Proposed the design first (files, functions, one edge case) and waited for approval, per the project rules.
+- Kept the logic out of the components so it is testable without a browser: `useConfirm()` (a confirm dialog you can `await`), `useToasts()`, and `useDeleteNote()` (ask → delete only on yes → toast). The spec's "Vitest for the delete-confirm flow" is covered by a test that wires the real `useConfirm` + `useNotes` and checks nothing is deleted until the user answers.
+- Edge case it raised before writing code: `useNotes` puts a saved note at the top, which is wrong while searching (the note may not match) or sorting by title. Fix: in those views, reload the list from the server after saving.
+- Accessibility choices: the whole card opens the editor via a stretched title button (a button can't contain the delete button); Cancel is focused first in the confirm dialog so Enter can't delete by accident; toasts use `aria-live`.
+- Browser check: one request per search pause (debounce), title sort places a new note alphabetically, rename re-sorts it, Cancel keeps the note, delete from inside the editor stacks two native `<dialog>`s and closes both. 34 frontend tests pass (22 before + 12 new).
+
+**What I changed / verified:**
+- *TODO (Eric): your notes.*
+
+**Why:**
+- *TODO (Eric)*

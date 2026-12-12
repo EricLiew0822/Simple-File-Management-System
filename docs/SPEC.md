@@ -14,7 +14,7 @@ Status: **agreed in requirements review, 2026-12-12. Awaiting final confirmation
 - Update a note
 - Delete a note, with a styled confirm dialog
 - Search (title or content, case-insensitive, server-side)
-- Sort by last updated (newest first)
+- Sort: last updated (default, newest first), date created, or title A–Z *(menu added at Stage 4; the API already allowed these)*
 - Sample notes loaded when the database is empty
 - Loading, empty and error states; responsive layout; dark mode that follows the system setting
 
@@ -126,6 +126,9 @@ About 5 notes, inserted at startup **only if the table is empty**:
 | Frontend + backend | **One Vercel project** | `vercel.json` "services": the Vite build serves the site; Spring Boot runs from `backend/Dockerfile` on Vercel's container runtime (beta since June 2026). `/api/*` is routed to the backend on the **same domain**, so no CORS is needed in production and the production build calls relative `/api/...` (`frontend/.env.production`). Env: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PORT=8080` |
 | MySQL | **Railway** (MySQL only) | Real MySQL, reached from Vercel through Railway's public TCP proxy, `sslMode=REQUIRED`. Trial credits, then about US$5/month (accepted) |
 | Local | `docker compose up` | MySQL + backend + nginx-served frontend |
+
+**Live:** https://simple-file-management-system-omega.vercel.app (Vercel redeploys on every push to `main`).
+The app runs behind Vercel's proxy, so the backend sets `server.forward-headers-strategy=framework`: without it Spring sees an internal http address, treats the browser's same-site writes as cross-site, and CORS answers 403.
 
 Trade-offs accepted: the container runtime is in beta, and the backend scales to zero after 5 idle minutes (first request then waits a few seconds). Fallback if the beta misbehaves: move the backend container to Railway too.
 Rejected: Aiven (free tier has no MySQL), TiDB Cloud (free, but MySQL-compatible rather than MySQL), Neon Postgres (leaves the preferred MySQL).
