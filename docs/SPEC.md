@@ -84,7 +84,7 @@ Base path `/api/notes`. JSON in and out.
 - Request body for POST and PUT: `{ "title": "...", "content": "..." }`
 - One `@RestControllerAdvice` returns every error in this shape: `{ "status": 400, "message": "...", "fieldErrors": { "title": "..." } }`
 - Code structure: Controller → Service → Repository; request and response DTOs, so the entity is never sent directly
-- CORS: allowed origins come from config (`APP_CORS_ORIGINS`): the local Vite dev server and the Vercel URL
+- CORS: allowed origins come from config (`APP_CORS_ORIGINS`, default the local Vite dev server). Production doesn't need it: frontend and API share one Vercel domain.
 
 ## 6. Frontend behaviour
 
@@ -97,7 +97,7 @@ Base path `/api/notes`. JSON in and out.
 - **Motion:** cards slide in and out with Vue `<TransitionGroup>`; the editor fades and scales in.
 - **Look:** calm and light. Off-white background, dark text, one indigo or violet accent, soft shadows, a subtle gradient only in the header. Dark mode follows the system setting via Tailwind `dark:`.
 - **Responsive:** mobile-first; 1 column on phones, 2 on tablets, 3–4 on desktop.
-- **API address:** taken from `VITE_API_URL`.
+- **API address:** taken from `VITE_API_URL` (default `http://localhost:8080` in dev; empty in production, meaning same-domain `/api`).
 
 ## 7. Sample notes
 
@@ -119,19 +119,24 @@ About 5 notes, inserted at startup **only if the table is empty**:
 
 ## 10. Deployment
 
+*Changed 2026-12-12 at Stage 3 (was: backend + MySQL on Railway, frontend on Vercel).*
+
 | Part | Host | Notes |
 |---|---|---|
-| Backend + MySQL | Railway | Deployed from `backend/Dockerfile`; DB credentials via environment variables. Trial credits, then about US$5/month (accepted) |
-| Frontend | Vercel | Root directory `frontend/`; `VITE_API_URL` points at Railway |
+| Frontend + backend | **One Vercel project** | `vercel.json` "services": the Vite build serves the site; Spring Boot runs from `backend/Dockerfile` on Vercel's container runtime (beta since June 2026). `/api/*` is routed to the backend on the **same domain**, so no CORS is needed in production and the production build calls relative `/api/...` (`frontend/.env.production`). Env: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `PORT=8080` |
+| MySQL | **Railway** (MySQL only) | Real MySQL, reached from Vercel through Railway's public TCP proxy, `sslMode=REQUIRED`. Trial credits, then about US$5/month (accepted) |
 | Local | `docker compose up` | MySQL + backend + nginx-served frontend |
 
-You create the Railway and Vercel accounts and approve sign-ins; Claude prepares the config and steps.
+Trade-offs accepted: the container runtime is in beta, and the backend scales to zero after 5 idle minutes (first request then waits a few seconds). Fallback if the beta misbehaves: move the backend container to Railway too.
+Rejected: Aiven (free tier has no MySQL), TiDB Cloud (free, but MySQL-compatible rather than MySQL), Neon Postgres (leaves the preferred MySQL).
+
+You create the Railway and Vercel accounts, approve sign-ins and paste the database secrets; Claude prepares the config and steps.
 
 ## 11. Build order
 
 1. Backend: setup, Note entity, CRUD, validation and error format, tests
 2. Frontend: setup, `useNotes()`, list + create
-3. **First deploy** (Railway + MySQL, Vercel); check CORS on the live site
+3. **First deploy** (Vercel for app + API, Railway for MySQL); check the live site end to end
 4. Edit, delete with confirm, search, sort, empty, loading and error states
 5. UI polish: style, motion, mobile layout, dark mode
 6. Docker Compose

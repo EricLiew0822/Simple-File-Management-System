@@ -78,3 +78,26 @@ Each entry: **Tool · Prompt · AI output (excerpt) · What I changed or verifie
 
 **Why:**
 - *TODO (Eric)*
+
+---
+
+## 4. Stage 3: deploy setup (2026-12-12)
+
+**Tool:** Claude Code (Claude Opus 5.5), using web search and a web-reading sub-agent for documentation
+
+**Prompt:**
+> run on vercel
+
+**AI output (excerpt):**
+- Before answering, searched Vercel's docs instead of relying on memory, and found that Vercel added a **container runtime in June 2026** (beta). That makes "everything on Vercel" possible: one project, Vue static build plus the Spring Boot `Dockerfile`, with `/api/*` routed to the backend on the same domain (no CORS needed).
+- **A wrong claim from AI, caught by reading the source:** in the requirements review and again here, it said Aiven has a free MySQL tier. Reading Aiven's pricing page showed the free tier covers only PostgreSQL, Kafka, OpenSearch and Valkey. It corrected itself and asked me to choose again with the right facts (TiDB free but MySQL-compatible, Neon Postgres, or paid real MySQL).
+- Wrote `backend/Dockerfile` (multi-stage, JRE runtime, non-root user, container-aware heap), `vercel.json` (services + rewrites), and `frontend/.env.production` (relative `/api` calls).
+- Said up front what it could not verify locally: Docker isn't installed, so the first real image build happens on Vercel, and two config details (the `vite` framework slug, how the container port is set) aren't fully documented.
+
+**What I changed / verified:**
+- Chose real MySQL on Railway (paid, about US$5/month) over the free MySQL-compatible TiDB, to keep the brief's preferred database.
+- Checked: production bundle contains no `localhost` URLs; 27 backend + 22 frontend tests still pass.
+- *TODO (Eric): your notes.*
+
+**Why:**
+- *TODO (Eric)*
