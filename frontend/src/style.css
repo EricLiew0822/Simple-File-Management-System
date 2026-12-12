@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/*
+ * One accent colour (indigo) on a warm off-white page.
+ * Defined once here so components use names like bg-accent-600, not raw colours.
+ */
+@theme {
+  --color-accent-50: var(--color-indigo-50);
+  --color-accent-100: var(--color-indigo-100);
+  --color-accent-500: var(--color-indigo-500);
+  --color-accent-600: var(--color-indigo-600);
+  --color-accent-700: var(--color-indigo-700);
+  --color-paper: #faf9f7;
+}
+
+@layer base {
+  body {
+    @apply bg-paper text-stone-800 antialiased;
+  }
+}
